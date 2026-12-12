@@ -99,10 +99,10 @@ MAX_LLM_CALLS_PER_CASE = 4         # parse fallback 1 + plan 1 + repairs 2
 PRICING_PER_MTOK: dict[str, dict[str, float | None]] = {
     "gemini-3.8-flash": {"input": 0.75, "output": 3.75},   # introductory price to 2026-12-31
     "gemini-3.1-flash-lite": {"input": 0.25, "output": 1.50},
-    "gemini-3.5-flash-lite": {"input": None, "output": None},
+    "gemini-3.5-flash-lite": {"input": 0.15, "output": 1.25},
     "gemini-3.5-flash": {"input": None, "output": None},
-    "gemini-3.7-flash": {"input": None, "output": None},
-    "gemini-3.6-flash": {"input": None, "output": None},
+    "gemini-3.7-flash": {"input": 0.75, "output": 3.75},  # introductory price to 2026-12-31
+    "gemini-3.6-flash": {"input": 0.75, "output": 3.75},  # introductory price to 2026-12-31
 }
 
 # Daily quota resets at midnight Pacific (03:00 Bogota).
