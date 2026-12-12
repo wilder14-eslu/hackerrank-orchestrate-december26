@@ -1,0 +1,23 @@
+# Secrets
+.env
+
+# Environments and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+code/.runtime/
+
+# Challenge transcript, traces and generated submission files (AGENTS.md / SUBMISSION.md)
+log.txt
+/output.csv
+code.zip
+chat_transcript.zip
+agent-trace/
+agent-trace.zip
+submission-stage/
+code/traces/
+
+# Editor
+.vscode/
+code.previous.zip

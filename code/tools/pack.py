@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 import config
-from tools.derived import pair_derived, segment_derived
+from tools.derived import pair_derived, rankings, segment_derived
 from tools.evidence import Evidence
 from tools.metrics import PairMetrics
 from tools.optimizer import Plan, money
@@ -50,6 +50,28 @@ def _slim(entry: dict | None) -> dict | None:
     return {k: v for k, v in entry.items() if k not in ("model", "prompt_version") and v not in ("", [], None)}
 
 
+def _plan_summary(plan: Plan, region: dict[str, str]) -> str:
+    if not plan.allocations:
+        return (f"NOTHING is funded today: all ${money(plan.budget_usd)} stays unallocated. "
+                "Do not describe any allocation as funded.")
+    why = {"scope_room": "the placement cap", "ad_limit": "the ad's signed limit",
+           "capacity_x_cpo": "the remaining capacity", "shared_cap": "the shared cap",
+           "budget": "the remaining budget", "block_price": "the full block price"}
+    parts = [f"${money(a.amount_usd)} to {a.ad_id} in {region.get(a.scope_id) or a.scope_id} ({a.scope_id}), "
+             f"limited by {why.get(a.binding, a.binding)}" for a in plan.allocations]
+    return f"Fund {'; '.join(parts)}. ${money(plan.unallocated_usd)} stays unallocated."
+
+
+def _feas_with_note(feas: dict | None) -> dict | None:
+    if not feas or "options" not in feas:
+        return feas
+    return dict(feas, note=("Signed test quote terms computed by the system. Propose the test on the option "
+                            "shown first-level here; in the rationale say whether it fits the budget "
+                            "(fits_budget) and whether both arms report by the deadline (result_date vs "
+                            "deadline, fits_deadline). If no option fits, say which inventory or timing "
+                            "change would make it possible."))
+
+
 def _brief(entry: dict | None) -> dict | None:
     if not entry:
         return None
@@ -92,7 +114,9 @@ def build_pack(ev: Evidence, parsed: ParsedRequest, metrics: list[PairMetrics], 
             "blocks": plan.blocks,
             "allocated_total_usd": money(sum(a.amount_usd for a in plan.allocations)),
         },
+        "plan_summary": _plan_summary(plan, {x["scope_id"]: x["region"] for x in ev.scopes}),
         "decision_metrics": decision_metrics(ev, metrics),
+        "rankings": rankings(ev, metrics, parsed),
         "derived": [pair_derived(m, parsed, ev) for m in metrics],
         "deliveries": [{k: d[k] for k in ("delivery_id", "ad_id", "scope_id", "delivery_date", "impressions",
                                           "clicks", "interactions", "video_starts", "spend_usd")}
@@ -101,7 +125,7 @@ def build_pack(ev: Evidence, parsed: ParsedRequest, metrics: list[PairMetrics], 
         "secondary_reports": ev.secondary,
         "ad_limits": ev.limit_history,
         "completed_comparisons": arm_results(ev, parsed),
-        "test_feasibility": test_feasibility(parsed, plan),
+        "test_feasibility": _feas_with_note(test_feasibility(parsed, plan, ev)),
         "video_segments": segment_derived(ev),
         "creatives": creatives_for(ev, creatives if creatives is not None else load_creatives()),
         "peer_deliveries": peer_perf[:10],
